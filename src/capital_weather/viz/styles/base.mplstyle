@@ -1,0 +1,59 @@
+# capital-weather 图表基线（咨询报告风 A）
+# 规范见 docs/图表规范.md。每次 apply_theme() 先套本文件，再套主题文件。
+# 为什么要有基线：plt.style.use 只改文件里写到的键；先回到基线，切主题才不会残留上一个主题的设置。
+# 规则：任何一个主题改到的键，这里都要写一个值。
+
+# —— 字体：只列开源字体。思源黑体有多个发行名，全列上，换台机器也不会变方框
+#    Source Han Sans SC = Noto Sans CJK SC = Noto Sans SC（同一套字形）
+font.family: Source Han Sans SC, Noto Sans SC, Source Han Sans, Noto Sans CJK SC, DejaVu Sans
+axes.unicode_minus: True
+mathtext.fontset: dejavusans
+
+# —— 颜色：灰色打底，一种颜色强调一件事，红色只表示警示
+text.color: "#0B1F2A"
+axes.labelcolor: "#4B5563"
+axes.titlecolor: "#0B1F2A"
+axes.edgecolor: "#1F2937"
+xtick.color: "#6B7280"
+ytick.color: "#6B7280"
+grid.color: "#EDEFF2"
+figure.facecolor: "#FFFFFF"
+axes.facecolor: "#FFFFFF"
+savefig.facecolor: "#FFFFFF"
+axes.prop_cycle: cycler("color", ["#1D6FA5", "#C9CFD6", "#D9822B", "#3B8C66", "#7A5EA8", "#B04A6A"])
+image.cmap: Blues          # 连续数值用单色渐变
+
+# —— 坐标轴：只留底边，无刻度线；网格由 viz.grid(ax, "x"|"y") 按图类型显式打开
+axes.spines.top: False
+axes.spines.right: False
+axes.spines.left: False
+axes.spines.bottom: True
+axes.linewidth: 1.0
+axes.grid: False
+axes.axisbelow: True
+axes.titleweight: normal
+xtick.major.size: 0
+ytick.major.size: 0
+xtick.major.width: 0
+ytick.major.width: 0
+xtick.direction: out
+ytick.direction: out
+xtick.top: False
+ytick.right: False
+
+# —— 线、图例、标题区（figure.titlesize 给 finish() 的大标题用）
+lines.linewidth: 1.6
+lines.markersize: 6
+lines.solid_capstyle: projecting
+lines.solid_joinstyle: round
+legend.frameon: False
+legend.fontsize: medium
+figure.titlesize: 15
+figure.titleweight: bold
+
+# —— 画布：高度要够放下标题区，否则绘图区会被压扁
+figure.figsize: 7.5, 4.6
+
+# —— 分辨率：屏幕 100，保存 300
+figure.dpi: 100
+savefig.dpi: 300
