@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>全球首都体感温度图谱 · 数据分析</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<!-- 顶部导航 -->
+<header class="nav">
+  <div class="nav-inner">
+    <div class="brand">
+      <span class="brand-mark"></span>
+      <span class="brand-text">全球首都体感温度图谱</span>
+    </div>
+    <nav class="nav-links">
+      <a href="#overview" class="active">概览</a>
+      <a href="#explore">城市探索</a>
+      <a href="#charts">图表</a>
+      <a href="#quality">质量</a>
+      <a href="#about">关于</a>
+    </nav>
+  </div>
+</header>
+
+<!-- 主视觉 -->
+<section class="hero" id="overview">
+  <div class="hero-bg"></div>
+  <div class="hero-inner">
+    <p class="hero-kicker">185 个首都城市 · 2024-06 至 2026-05 · 139,941 条城市日记录</p>
+    <h1 class="hero-title">同样 30 ℃，为什么有的城市闷得难受、有的很干爽</h1>
+    <p class="hero-sub">
+      体感温度相对气温的偏离：有多大、在哪些城市、由什么驱动。
+      数据来自 WeatherAPI.com 每日快照，全部指标由本项目流水线现算导出。
+    </p>
+  </div>
+</section>
+
+<!-- 关键数字 -->
+<section class="stats">
+  <div class="stats-inner">
+    <div class="stat">
+      <div class="stat-value" id="stat-cities">—</div>
+      <div class="stat-label">个首都城市</div>
+      <div class="stat-note">覆盖 ≥700 天的完整面板</div>
+    </div>
+    <div class="stat accent">
+      <div class="stat-value" id="stat-max">—</div>
+      <div class="stat-label">最闷城市偏离</div>
+      <div class="stat-note" id="stat-max-city">—</div>
+    </div>
+    <div class="stat">
+      <div class="stat-value" id="stat-spread">—</div>
+      <div class="stat-label">两端相差</div>
+      <div class="stat-note">最闷与最凉之间</div>
+    </div>
+    <div class="stat">
+      <div class="stat-value" id="stat-types">—</div>
+      <div class="stat-label">种体感类型</div>
+      <div class="stat-note">K-means 四类分型</div>
+    </div>
+  </div>
+</section>
+
+<!-- 城市探索 -->
+<section class="section" id="explore">
+  <div class="section-inner">
+    <div class="section-head">
+      <h2>城市探索</h2>
+      <p>点击任意城市查看详情；用类型与搜索框筛选。颜色与报告中的四型一致。</p>
+    </div>
+
+    <div class="toolbar">
+      <div class="filters" id="type-filters"></div>
+      <input type="search" id="search" class="search" placeholder="搜索城市或国家…">
+      <div class="sort-wrap">
+        <label for="sort">排序</label>
+        <select id="sort">
+          <option value="dt-desc">偏离 高→低</option>
+          <option value="dt-asc">偏离 低→高</option>
+          <option value="humidity-desc">湿度 高→低</option>
+          <option value="wind-desc">风速 高→低</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="explore-grid">
+      <div class="table-wrap">
+        <table class="city-table">
+          <thead>
+            <tr>
+              <th>城市</th><th>类型</th><th class="num">ΔT</th>
+              <th class="num">湿度</th><th class="num">风速</th>
+            </tr>
+          </thead>
+          <tbody id="city-body"></tbody>
+        </table>
+        <p class="table-note" id="table-note"></p>
+      </div>
+
+      <aside class="detail" id="detail">
+        <div class="detail-empty">← 从左侧选一个城市</div>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<!-- 图表 -->
+<section class="section alt" id="charts">
+  <div class="section-inner">
+    <div class="section-head">
+      <h2>四张图看懂这份数据</h2>
+      <p>悬停查看数值，图例可开关。所有图形由 ECharts 在本地渲染。</p>
+    </div>
+
+    <div class="chart-grid">
+      <figure class="card wide">
+        <figcaption>
+          <h3>偏离排行</h3>
+          <p>每型最极端的 5 城；实心为官方体感，空心为复算值</p>
+        </figcaption>
+        <div class="chart" id="chart-rank"></div>
+      </figure>
+
+      <figure class="card">
+        <figcaption>
+          <h3>温度 × 湿度</h3>
+          <p>格内数字是 ΔT 中位数，越红越闷</p>
+        </figcaption>
+        <div class="chart" id="chart-heat"></div>
+      </figure>
+
+      <figure class="card">
+        <figcaption>
+          <h3>季节节律</h3>
+          <p>三个纬度带共用纵轴，比较的是形状</p>
+        </figcaption>
+        <div class="chart" id="chart-month"></div>
+      </figure>
+
+      <figure class="card wide">
+        <figcaption>
+          <h3>城市分型</h3>
+          <p>横轴偏离水平、纵轴离散度，颜色为四型</p>
+        </figcaption>
+        <div class="chart" id="chart-scatter"></div>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<!-- 质量 -->
+<section class="section" id="quality">
+  <div class="section-inner">
+    <div class="section-head">
+      <h2>数据质量</h2>
+      <p>24 项检查覆盖六个维度。这里只展示结果，完整证据见《数据质量分析报告》。</p>
+    </div>
+    <div class="quality-summary" id="quality-summary"></div>
+    <div class="filters" id="status-filters"></div>
+    <div class="table-wrap">
+      <table class="city-table quality-table">
+        <thead>
+          <tr><th>编号</th><th>维度</th><th>检查项</th><th>结果</th><th>状态</th></tr>
+        </thead>
+        <tbody id="quality-body"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- 关于 -->
+<section class="section alt" id="about">
+  <div class="section-inner about">
+    <div>
+      <h2>关于这份数据</h2>
+      <p>
+        数据源为 WeatherAPI.com 的每日快照（中文翻译版），覆盖 2024-05-16 至 2026-06-17。
+        分析总体限定为 185 个覆盖 ≥700 天的首都城市，时间窗取整月 2024-06-01 至 2026-05-31。
+      </p>
+      <h3>三个必须交代的口径</h3>
+      <ul>
+        <li><b>温度是瞬时观测值</b>，不是日最高/最低——每天仅 1–2 个快照。</li>
+        <li><b>偏离必须注明口径</b>：官方体感与复算值中位差 +1.8 ℃，前 10 名只重合 3 个。</li>
+        <li><b>185 城不是随机样本</b>：全是首都，结论不能外推到「全球城市」。</li>
+      </ul>
+      <h3>可复现</h3>
+      <p>
+        页面上的每个数字由 <code>src/capital_weather/export.py</code> 从
+        <code>weather.db</code> 现算导出，不手写。图表样式遵循项目《图表规范》。
+      </p>
+    </div>
+    <div class="about-meta">
+      <div class="meta-row"><span>生成时间</span><b id="meta-time">—</b></div>
+      <div class="meta-row"><span>数据窗口</span><b id="meta-window">—</b></div>
+      <div class="meta-row"><span>城市数</span><b id="meta-cities">—</b></div>
+      <div class="meta-row"><span>记录数</span><b id="meta-records">—</b></div>
+      <div class="meta-row"><span>制作</span><b>来陪可莉炸鱼组</b></div>
+    </div>
+  </div>
+</section>
+
+<footer class="foot">
+  <div class="foot-inner">
+    <span>数据来源：WeatherAPI.com每日快照</span>
+    <span class="dot">·</span>
+    <span>制图：来陪可莉炸鱼组</span>
+    <span class="dot">·</span>
+    <span>图表引擎 ECharts 5.5.1（本地引入，离线可用）</span>
+  </div>
+</footer>
+
+<script src="assets/echarts.min.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
