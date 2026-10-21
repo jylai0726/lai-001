@@ -1,0 +1,16 @@
+[project]
+name = "capital-weather"
+version = "0.1.0"
+description = "全球首都城市天气快照的数据质量评估与业务分析"
+requires-python = ">=3.10"
+dependencies = ["pandas", "numpy", "matplotlib"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"capital_weather.viz" = ["styles/*.mplstyle"]

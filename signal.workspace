@@ -1,0 +1,2 @@
+# 项目根标记：config.find_project_root() 靠它锁定项目根
+project: capital-weather
