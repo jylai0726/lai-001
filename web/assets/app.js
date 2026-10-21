@@ -186,7 +186,8 @@
 
     charts.rank = echarts.init($("chart-rank"));
     charts.rank.setOption({
-      grid: { left: 78, right: 46, top: 16, bottom: 34 },
+      // right 留够：最长柱（科伦坡 6.8）要停在轴内，不能顶到卡片边缘
+      grid: { left: 84, right: 58, top: 16, bottom: 34 },
       tooltip: {
         trigger: "axis", axisPointer: { type: "shadow" },
         formatter: function (ps) {
@@ -200,6 +201,9 @@
                 textStyle: { color: MUTED, fontSize: 11 } },
       xAxis: {
         type: "value", name: "ΔT（℃）", nameTextStyle: { color: MUTED, fontSize: 11 },
+        // 最大值上浮 12%：柱子不会贴着右边界，轴标签也有地方放
+        max: function (v) { return Math.ceil(v.max * 1.12 * 10) / 10; },
+        min: function (v) { return Math.floor(v.min * 1.15 * 10) / 10; },
         axisLine: { lineStyle: { color: LINE } },
         axisLabel: { color: MUTED, fontSize: 11 },
         splitLine: { lineStyle: { color: "#F2ECEA" } }
@@ -234,7 +238,7 @@
 
     charts.heat = echarts.init($("chart-heat"));
     charts.heat.setOption({
-      grid: { left: 46, right: 16, top: 12, bottom: 62 },
+      grid: { left: 52, right: 30, top: 12, bottom: 62 },
       tooltip: {
         formatter: function (p) {
           return "湿度 " + hList[p.data[0]] + "% · 气温 " + tList[p.data[1]] + " ℃<br/>" +
@@ -287,7 +291,7 @@
 
     charts.month = echarts.init($("chart-month"));
     charts.month.setOption({
-      grid: { left: 46, right: 18, top: 30, bottom: 34 },
+      grid: { left: 50, right: 34, top: 30, bottom: 34 },
       tooltip: { trigger: "axis", valueFormatter: function (v) { return sign(v) + " ℃"; } },
       legend: { data: series.map(function (s) { return s.name; }), top: 0, right: 6,
                 itemWidth: 12, itemHeight: 8, textStyle: { color: MUTED, fontSize: 11 } },
@@ -320,7 +324,7 @@
 
     charts.scatter = echarts.init($("chart-scatter"));
     charts.scatter.setOption({
-      grid: { left: 52, right: 22, top: 34, bottom: 44 },
+      grid: { left: 56, right: 38, top: 34, bottom: 44 },
       tooltip: {
         formatter: function (p) {
           return "<b>" + p.data[2] + "</b>（" + p.seriesName + "）<br/>" +
@@ -442,16 +446,47 @@
     });
   }
 
-  fetch("data/site.json")
-    .then(function (r) {
-      if (!r.ok) throw new Error("HTTP " + r.status);
-      return r.json();
-    })
-    .then(function (d) { DATA = d; boot(); })
-    .catch(function (err) {
-      document.querySelector(".hero-sub").innerHTML =
-        "数据加载失败：" + err.message +
-        "。请用本地服务器打开（例如在 web 目录运行 <code>python -m http.server</code>），" +
-        "直接双击打开时浏览器会因安全策略拒绝读取 JSON。";
+  function fail(msg) {
+    document.querySelector(".hero-sub").innerHTML =
+      "数据加载失败：" + msg +
+      "。请检查 web/data/ 下是否有 site.inline.js 或 site.json。";
+  }
+
+  /* 两种加载方式，任一成功即可：
+     1) data/site.inline.js —— 数据内嵌成 JS 变量，双击 index.html 也能用
+        （file:// 下 fetch 会被同源策略拦截，但 <script> 不受影响）
+     2) data/site.json      —— 走 fetch，需要本地服务器
+     先试内嵌，它在两种打开方式下都能工作。 */
+  function loadInline(done) {
+    var s = document.createElement("script");
+    s.src = "data/site.inline.js";
+    s.onload = function () {
+      if (window.__SITE_DATA__) { DATA = window.__SITE_DATA__; done(true); }
+      else done(false);
+    };
+    s.onerror = function () { done(false); };
+    document.head.appendChild(s);
+  }
+
+  function loadJson(done) {
+    try {
+      fetch("data/site.json")
+        .then(function (r) {
+          if (!r.ok) throw new Error("HTTP " + r.status);
+          return r.json();
+        })
+        .then(function (d) { DATA = d; done(true); })
+        .catch(function () { done(false); });
+    } catch (e) {
+      done(false);
+    }
+  }
+
+  loadInline(function (ok) {
+    if (ok) { boot(); return; }
+    loadJson(function (ok2) {
+      if (ok2) { boot(); return; }
+      fail("内嵌数据与 JSON 都没读到");
     });
+  });
 })();

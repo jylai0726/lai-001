@@ -146,12 +146,21 @@ def build() -> dict:
 def main() -> None:
     data = build()
     OUT.parent.mkdir(parents=True, exist_ok=True)
-    OUT.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")),
-                   encoding="utf-8")
-    kb = OUT.stat().st_size / 1024
-    print(f"已导出 {OUT}（{kb:.0f} KB）")
+    payload = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
+
+    # 两种格式，同一个数据：
+    #   site.json       —— 给本地服务器用（fetch）
+    #   site.inline.js  —— 数据内嵌成 JS 变量，双击 index.html 也能用。
+    #                      file:// 下 fetch 被同源策略拦截，但 <script> 不受限制。
+    OUT.write_text(payload, encoding="utf-8")
+    inline = OUT.parent / "site.inline.js"
+    inline.write_text(f"window.__SITE_DATA__={payload};", encoding="utf-8")
+
+    print(f"已导出 {OUT.name}（{OUT.stat().st_size / 1024:.0f} KB）"
+          f" 与 {inline.name}（{inline.stat().st_size / 1024:.0f} KB）")
     print(f"  城市 {len(data['cities'])} · 热力格 {len(data['heat'])} "
           f"· 检查项 {len(data['checks'])}")
+    print("  双击打开用 inline.js；本地服务器两种都能用")
 
 
 if __name__ == "__main__":
