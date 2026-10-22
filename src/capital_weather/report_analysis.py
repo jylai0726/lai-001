@@ -23,6 +23,8 @@ def build() -> None:
     df = an.load_panel()
     stats = an.city_stats(df)
     srt = stats.sort_values("dt_med", ascending=False)
+    # 四型画像现算：曾经把这四个数写死在正文里，聚类一改正文就跟不上
+    prof = an.cluster_profile(an.cluster_cities(stats))
 
     n_city = len(stats)
     con = sqlite3.connect(config.DB_PATH)
@@ -58,10 +60,10 @@ def build() -> None:
     _ch0(doc)
     _ch1(doc)
     _ch2(doc, df, n_day)
-    _ch3(doc, dt_min, dt_max, med, hot, n_city, top, bot)
+    _ch3(doc, dt_min, dt_max, med, hot, n_city, top, bot, prof)
     _ch4(doc)
     _ch5(doc)
-    _ch6(doc)
+    _ch6(doc, prof)
     _ch7(doc)
     _ch8(doc)
     _appendix(doc, n_city, n_day, dt_min, dt_max, med, hot)
@@ -151,7 +153,7 @@ def _ch2(doc, df, n_day: int) -> None:
                 "而不是要估计全球平均水平。只要样本内部的差异是真实的，排序结论就成立。")
 
 
-def _ch3(doc, dt_min, dt_max, med, hot, n_city, top, bot) -> None:
+def _ch3(doc, dt_min, dt_max, med, hot, n_city, top, bot, prof) -> None:
     R.h1(doc, "3", "偏离有多大：分布与两端")
     R.guide_box(doc, "第 3 章回答第一个子问题。先看分布形状，再看两端是谁，最后检验结论是否依赖口径。"
                      "如果所有城市都挤在 0 附近，后面几章就不必做了。")
@@ -166,7 +168,10 @@ def _ch3(doc, dt_min, dt_max, med, hot, n_city, top, bot) -> None:
     R.figure_caption(doc, "3-1", f"185 城的偏离分成两拨：{dt_min:.1f} ℃ 到 {dt_max:.1f} ℃")
     R.figure_read_box(doc,
                       "上半是密度曲线，中间是箱线（中位与四分位），下半每个点是一个城市，颜色是聚类类型",
-                      "左侧峰对应干爽型（86 城），右侧峰对应闷湿型与高温型（合计 70 城），两峰之间有一道明显的谷",
+                      f"左侧峰对应干爽型（{int(prof.loc[prof['类型'] == '干爽型', '城市数'].iloc[0])} 城），"
+                      f"右侧峰对应闷湿型与高温型（合计 "
+                      f"{int(prof.loc[prof['类型'].isin(['闷湿型', '高温型']), '城市数'].sum())} 城），"
+                      "两峰之间有一道明显的谷",
                       "两类城市的温湿度组合不同，导致体感偏离落在不同区间",
                       "不能只报一个全体平均数——那会把两个群体抹平成一个「0 ℃」的假象")
     R.conclusion_box(doc, "● 实证｜「体感偏离」在这份数据里是分群体的，不是连续渐变的。"
@@ -263,7 +268,7 @@ def _ch5(doc) -> None:
                      kind="orange")
 
 
-def _ch6(doc) -> None:
+def _ch6(doc, prof) -> None:
     R.h1(doc, "6", "城市分型：从描述到分类")
     R.guide_box(doc, "本章把前面的结论收拢成一套分类。分类的价值在于：它让读者记住「四类城市」，"
                      "而不是记住「185 个数字」。")
@@ -281,10 +286,9 @@ def _ch6(doc) -> None:
                       "湿度相近时，风速决定体感能否被吹散；温度决定偏离的上限",
                       "分型的关键判别变量是风速，不是湿度——这解释了为什么两个「湿城」体感差别很大")
     R.table(doc, ["类型", "城市数", "中位 ΔT", "湿度", "风速", "代表城市"],
-            [("高温型", 19, "+2.8 ℃", "60%", "13.4 km/h", "科伦坡、新加坡、吉隆坡"),
-             ("多风湿热型", 29, "+2.4 ℃", "79%", "20.3 km/h", "维多利亚、富纳富提、马朱罗"),
-             ("闷湿型", 45, "+2.1 ℃", "82%", "7.3 km/h", "波多诺伏、巴拿马城"),
-             ("干爽型", 89, "−0.3 ℃", "58%", "12.5 km/h", "马普托、多哈、贝鲁特")],
+            [(r["类型"], int(r["城市数"]), f"{r['中位 ΔT']:+.1f} ℃",
+              f"{r['湿度']:.0f}%", f"{r['风速']:.1f} km/h", r["代表城市"])
+             for _, r in prof.iterrows()],
             [2.8, 1.8, 2.0, 1.6, 2.6, 5.2],
             caption_text="表 6-1　四种体感类型的画像", aligns=["l", "c", "r", "r", "r", "l"])
     R.h2(doc, "6.2", "最反直觉的一型")
